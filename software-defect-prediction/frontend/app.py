@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pandas as pd
@@ -19,6 +18,20 @@ FEATURE_COLUMNS = [
     "ndev", "age", "nuc", "aexp", "arexp", "asexp"
 ]
 
+FEATURE_NAMES = {
+    "la": "Lines added", "ld": "Lines deleted", "nf": "Files changed",
+    "nd": "Directories changed", "ns": "Subsystems changed",
+    "ent": "Change entropy", "ndev": "Developers", "age": "Age",
+    "nuc": "Unique changes", "aexp": "Author experience",
+    "arexp": "Recent experience", "asexp": "Subsystem experience",
+}
+
+DEVELOPERS = ["Arun Meyyappan P L", "Anjana S"]
+DEVELOPER_CLASS = "III CSE"
+
+# Blue = clean, red = defective (also readable with colour-blindness).
+STATUS_COLORS = {"Non-defective": "#2563EB", "Defective": "#DC2626"}
+
 st.set_page_config(
     page_title="DefectGuard | Software Intelligence",
     page_icon="🛡️",
@@ -28,83 +41,65 @@ st.set_page_config(
 
 
 # --------------------------------------------------
-# 2. HYBRID UI STYLING
+# 2. UI STYLING
 # --------------------------------------------------
 
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #F4F6FA;
-    }
+    .stApp { background: #F5F7FB; color: #0F172A; }
+    header[data-testid="stHeader"] { background: transparent; }
+    .block-container { padding-top: 2.5rem; max-width: 1280px; }
+    .stApp h3 { color: #0F172A; font-size: 1.2rem; font-weight: 700; }
 
-    section[data-testid="stSidebar"] {
-        background-color: #111827;
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: #E5E7EB;
-    }
-
+    section[data-testid="stSidebar"] { background: #0B1220; }
+    section[data-testid="stSidebar"] :is(h1, h2, h3, p, label, span) { color: #F1F5F9; }
     section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-        padding: 9px 12px;
-        border-radius: 8px;
+        width: 100%; padding: 10px 12px; border-radius: 10px; margin-bottom: 2px;
     }
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: #1E293B; }
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) { background: #1D4ED8; }
+    section[data-testid="stSidebar"] hr { border-color: #1E293B; }
 
-    .main-title {
-        color: #111827;
-        font-size: 32px;
-        font-weight: 750;
-        margin-bottom: 2px;
+    .hero {
+        background: linear-gradient(120deg, #0B1220 0%, #1E3A8A 60%, #4338CA 100%);
+        border-radius: 18px; padding: 30px 34px; margin-bottom: 22px;
     }
-
-    .subtitle {
-        color: #64748B;
-        font-size: 14px;
-        margin-bottom: 25px;
-    }
-
-    .section-title {
-        color: #111827;
-        font-size: 21px;
-        font-weight: 700;
-        margin-top: 15px;
-    }
+    .hero .eyebrow { color: #A5F3FC; font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+    .hero .title { color: #FFFFFF; font-size: 34px; font-weight: 800; line-height: 1.2; margin: 6px 0; }
+    .hero .subtitle { color: #E0E7FF; font-size: 15px; }
 
     div[data-testid="stMetric"] {
-        background: white;
-        border: 1px solid #E2E8F0;
-        padding: 18px;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        background: #FFFFFF; border: 1px solid #D8DFEA; border-top: 4px solid #4338CA;
+        padding: 18px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15,23,42,.06);
     }
-
-    div[data-testid="stMetricLabel"] {
-        color: #64748B;
-    }
-
-    div[data-testid="stMetricValue"] {
-        color: #111827;
-    }
+    div[data-testid="stMetricLabel"] p { color: #475569; font-weight: 600; }
+    div[data-testid="stMetricValue"] { color: #0F172A; font-weight: 800; }
 
     div[data-testid="stForm"] {
-        background: white;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px solid #E2E8F0;
+        background: #FFFFFF; padding: 24px; border-radius: 16px; border: 1px solid #D8DFEA;
     }
 
-    .status-tag {
-        color: #15803D;
-        background: #DCFCE7;
-        padding: 5px 10px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 600;
+    .card {
+        background: #FFFFFF; border: 1px solid #D8DFEA; border-radius: 14px;
+        padding: 20px; height: 100%; margin-bottom: 8px;
     }
+    .card b { color: #0F172A; font-size: 16px; display: block; margin-bottom: 4px; }
+    .card span { color: #475569; font-size: 14px; }
 
-    hr {
-        border-color: #E2E8F0;
+    .dev-side {
+        background: #131C2F; border: 1px solid #2B3A55; border-radius: 12px; padding: 14px;
     }
+    .dev-side div { color: #F8FAFC; font-weight: 600; font-size: 14px; line-height: 1.8; }
+    .dev-side small { color: #A5F3FC; font-weight: 700; letter-spacing: .08em; }
+
+    .dev-card { display: flex; align-items: center; gap: 14px; }
+    .avatar {
+        width: 52px; height: 52px; border-radius: 50%; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        background: #4338CA; color: #FFFFFF; font-weight: 800; font-size: 18px;
+    }
+    .footer { text-align: center; color: #475569; font-size: 13px; }
+    .footer strong { color: #0F172A; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -155,6 +150,27 @@ def load_data():
         )
 
     return df, source
+
+
+@st.cache_data
+def load_reference():
+    """Unscaled data used to compare a commit against history."""
+    return pd.read_csv(RAW_PATH) if RAW_PATH.exists() else None
+
+
+def white_chart(fig, height=400):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color="#0F172A", size=13),
+        margin=dict(t=50, b=30, l=20, r=20),
+        legend_title_text="",
+    )
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+    fig.update_layout(margin=dict(l=80, b=70))
+    st.plotly_chart(fig, width="stretch", theme=None)
 
 
 try:
@@ -213,23 +229,18 @@ with st.sidebar:
 
     st.markdown("### DATA SOURCE")
 
-    st.markdown(
-        f"**ApacheJIT**  \n"
-        f"44,834 training records"
-    )
-
-    st.caption(f"Loaded source: {source}")
+    st.markdown(f"**ApacheJIT**  \n{len(df):,} records · {source.lower()} file")
 
     st.divider()
 
-    st.markdown("### SYSTEM STATUS")
+    st.markdown("### DEVELOPED BY")
 
     st.markdown(
-        '<span class="status-tag">● DATASET AVAILABLE</span>',
+        '<div class="dev-side">'
+        + "".join(f"<div>{name}</div>" for name in DEVELOPERS)
+        + f"<small>{DEVELOPER_CLASS}</small></div>",
         unsafe_allow_html=True
     )
-
-    st.caption("ML prediction API: Not connected yet")
 
 
 # --------------------------------------------------
@@ -238,11 +249,16 @@ with st.sidebar:
 
 def page_header(title, description):
     st.markdown(
-        f'<div class="main-title">{title}</div>',
+        f'<div class="hero"><div class="eyebrow">DEFECTGUARD · SOFTWARE QUALITY INTELLIGENCE</div>'
+        f'<div class="title">{title}</div>'
+        f'<div class="subtitle">{description}</div></div>',
         unsafe_allow_html=True
     )
-    st.markdown(
-        f'<div class="subtitle">{description}</div>',
+
+
+def card(column, title, text):
+    column.markdown(
+        f'<div class="card"><b>{title}</b><span>{text}</span></div>',
         unsafe_allow_html=True
     )
 
@@ -264,8 +280,8 @@ if page == "Overview":
 
     col1.metric("Total Commits", f"{len(df):,}")
     col2.metric("Defective Commits", f"{defective_count:,}")
-    col3.metric("Change Features", len(available_features))
-    col4.metric("Dataset Columns", len(df.columns))
+    col3.metric("Defect Rate", f"{defective_percentage:.2f}%")
+    col4.metric("Change Features", len(available_features))
 
     st.divider()
 
@@ -292,19 +308,11 @@ if page == "Overview":
             values="Count",
             hole=0.65,
             color="Commit Type",
-            color_discrete_map={
-                "Non-defective": "#64748B",
-                "Defective": "#16A34A"
-            }
+            color_discrete_map=STATUS_COLORS
         )
+        fig.update_traces(textfont=dict(color="#FFFFFF", size=14))
 
-        fig.update_layout(
-            margin=dict(t=20, b=20, l=10, r=10),
-            paper_bgcolor="white",
-            plot_bgcolor="white"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
+        white_chart(fig)
 
     with right:
 
@@ -320,10 +328,7 @@ if page == "Overview":
             f"{int(df.duplicated().sum()):,}"
         )
 
-        st.metric(
-            "Defective Commit Ratio",
-            f"{defective_percentage:.2f}%"
-        )
+        st.metric("Dataset Columns", len(df.columns))
 
         if missing_features:
             st.warning(
@@ -334,29 +339,58 @@ if page == "Overview":
 
     st.divider()
 
+    if available_features and defective_count and non_defective_count:
+
+        st.markdown("### What Differs in Defective Commits")
+
+        means = df.groupby("buggy")[available_features].median()
+        base = means.loc[0].abs()
+        change = ((means.loc[1] - means.loc[0]) / base.where(base > 0) * 100).dropna()
+
+        if change.empty:
+            st.info("Medians cannot be compared for this dataset.")
+        else:
+            change = change.sort_values()
+            gap = pd.DataFrame({
+                "Feature": [FEATURE_NAMES[c] for c in change.index],
+                "Difference (%)": change.values,
+                "Direction": ["Higher in defective" if v >= 0 else "Lower in defective"
+                              for v in change.values],
+            })
+            fig = px.bar(
+                gap, x="Difference (%)", y="Feature", orientation="h",
+                color="Direction",
+                color_discrete_map={"Higher in defective": "#DC2626",
+                                    "Lower in defective": "#2563EB"},
+                category_orders={"Feature": gap["Feature"].tolist()[::-1]},
+            )
+            white_chart(fig, 440)
+            st.caption(
+                "Median of defective commits relative to non-defective commits. "
+                "Features with a zero median are left out. This is a description "
+                "of the data, not model feature importance."
+            )
+
     st.markdown("### Platform Modules")
 
     col1, col2, col3 = st.columns(3)
 
-    col1.info(
-        "**Dataset Explorer**\n\n"
-        "Explore distributions, correlations and data quality."
-    )
+    card(col1, "🔎 Dataset Explorer",
+         "Explore distributions, correlations and data quality.")
+    card(col2, "🎯 Defect Prediction",
+         "Compare commit metrics with history and prepare model input.")
+    card(col3, "📊 Model Insights",
+         "Model evaluation and explainability, after model integration.")
 
-    col2.info(
-        "**Defect Prediction**\n\n"
-        "Prepare commit metrics for machine learning predictions."
-    )
+    st.markdown("### Development Team")
 
-    col3.info(
-        "**Model Insights**\n\n"
-        "Review model evaluation and explainability."
-    )
-
-    st.caption(
-        "Prediction and model evaluation modules become active "
-        "after backend integration."
-    )
+    for column, name in zip(st.columns(len(DEVELOPERS)), DEVELOPERS):
+        initials = "".join(part[0] for part in name.split()[:2])
+        column.markdown(
+            f'<div class="card dev-card"><div class="avatar">{initials}</div>'
+            f'<div><b>{name}</b><span>Developer · {DEVELOPER_CLASS}</span></div></div>',
+            unsafe_allow_html=True
+        )
 
 
 # --------------------------------------------------
@@ -446,19 +480,57 @@ elif page == "Defect Prediction":
                 )
 
             submitted = st.form_submit_button(
-                "Prepare Prediction",
-                use_container_width=True
+                "Analyse Commit",
+                type="primary",
+                width="stretch"
             )
 
         if submitted:
             st.session_state["pending_prediction_input"] = values
 
             st.success(
-                "Input captured successfully. "
-                "Connect the trained model API to generate a real prediction."
+                "Input captured. The comparison below is based on historical "
+                "data and is not a defect prediction."
             )
 
-            st.json(values)
+            reference = load_reference()
+
+            if reference is None or not set(FEATURE_COLUMNS) <= set(reference.columns):
+                st.warning(
+                    "Historical comparison needs the raw dataset in data/raw/, "
+                    "because processed values may be scaled."
+                )
+            else:
+                st.markdown("### How This Commit Compares")
+
+                rows = []
+                for col in FEATURE_COLUMNS:
+                    history = reference[col].dropna()
+                    rows.append({
+                        "Feature": FEATURE_NAMES[col],
+                        "Your value": float(values[col]),
+                        "Historical median": float(history.median()),
+                        "Percentile": float((history <= values[col]).mean() * 100),
+                    })
+
+                st.dataframe(
+                    pd.DataFrame(rows),
+                    hide_index=True,
+                    height=458,
+                    width="stretch",
+                    column_config={
+                        "Percentile": st.column_config.ProgressColumn(
+                            "Percentile", min_value=0, max_value=100, format="%.0f"
+                        )
+                    }
+                )
+                st.caption(
+                    "Percentile = share of historical commits at or below your value. "
+                    "A high percentile means unusual, not necessarily risky."
+                )
+
+            with st.expander("Model input (JSON)"):
+                st.json(values)
 
 
 # --------------------------------------------------
@@ -484,7 +556,7 @@ elif page == "Dataset Explorer":
 
         st.dataframe(
             df.head(20),
-            use_container_width=True
+            width="stretch"
         )
 
     st.divider()
@@ -508,13 +580,11 @@ elif page == "Dataset Explorer":
         y="Count",
         color="Label",
         text="Count",
-        color_discrete_map={
-            "Non-defective": "#64748B",
-            "Defective": "#16A34A"
-        }
+        color_discrete_map=STATUS_COLORS
     )
+    fig.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
 
-    st.plotly_chart(fig, use_container_width=True)
+    white_chart(fig)
 
     st.divider()
 
@@ -531,7 +601,7 @@ elif page == "Dataset Explorer":
     if missing.empty:
         st.success("No missing values found.")
     else:
-        st.dataframe(missing, use_container_width=True)
+        st.dataframe(missing, width="stretch")
 
         fig = px.bar(
             missing,
@@ -539,7 +609,7 @@ elif page == "Dataset Explorer":
             y="Missing Count"
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        white_chart(fig)
 
     st.divider()
 
@@ -558,6 +628,10 @@ elif page == "Dataset Explorer":
             horizontal=True
         )
 
+        log_scale = st.toggle(
+            "Log scale (helps with skewed features)", value=False
+        )
+
         plot_df = df.copy()
         plot_df["Defect Status"] = plot_df["buggy"].map({
             0: "Non-defective",
@@ -572,6 +646,9 @@ elif page == "Dataset Explorer":
                 color="Defect Status",
                 barmode="overlay",
                 opacity=0.65,
+                nbins=60,
+                log_y=log_scale,
+                color_discrete_map=STATUS_COLORS,
                 title=f"Distribution of {selected_feature}"
             )
 
@@ -582,10 +659,12 @@ elif page == "Dataset Explorer":
                 x="Defect Status",
                 y=selected_feature,
                 color="Defect Status",
+                color_discrete_map=STATUS_COLORS,
+                log_y=log_scale,
                 title=f"{selected_feature} by defect status"
             )
 
-        st.plotly_chart(fig, use_container_width=True)
+        white_chart(fig, 450)
 
     st.divider()
 
@@ -601,13 +680,13 @@ elif page == "Dataset Explorer":
             correlation,
             text_auto=".2f",
             aspect="auto",
-            color_continuous_scale="RdBu",
+            color_continuous_scale="RdBu_r",
             zmin=-1,
             zmax=1,
             title="Feature Correlation Heatmap"
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        white_chart(fig, 600)
 
     st.divider()
 
@@ -634,35 +713,102 @@ elif page == "Model Insights":
         "Understand the performance and behaviour of the trained model."
     )
 
-    st.info(
-        "Model evaluation results will appear here after Person 2 "
-        "integrates the training and evaluation pipeline."
-    )
+    METRICS_PATH = PROJECT_ROOT / "reports" / "evaluation_metrics.json"
+    SHAP_PATH = PROJECT_ROOT / "reports" / "shap_feature_importance.csv"
 
-    col1, col2, col3, col4 = st.columns(4)
+    metrics = None
+    if METRICS_PATH.exists():
+        import json
+        metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
 
-    col1.metric("Precision", "Pending")
-    col2.metric("Recall", "Pending")
-    col3.metric("F1 Score", "Pending")
-    col4.metric("ROC-AUC", "Pending")
+    if metrics is None:
+        st.warning(
+            "No evaluation metrics found. Run `src/evaluate.py` to "
+            "generate the model evaluation report."
+        )
+    else:
+        st.success(
+            f"Showing validation results for **{metrics['model']}** "
+            f"(cutoff {metrics['cutoff_date']})."
+        )
 
-    st.divider()
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Accuracy", f"{metrics['accuracy']:.4f}")
+        col2.metric("Precision", f"{metrics['precision']:.4f}")
+        col3.metric("Recall", f"{metrics['recall']:.4f}")
+        col4.metric("F1 Score", f"{metrics['f1']:.4f}")
 
-    st.markdown("### Planned Model Analysis")
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("ROC-AUC", f"{metrics['roc_auc']:.4f}")
+        col2.metric("PR-AUC", f"{metrics['pr_auc']:.4f}")
+        col3.metric("Balanced Accuracy", f"{metrics['balanced_accuracy']:.4f}")
+        col4.metric("Matthews Correlation", f"{metrics['mcc']:.4f}")
 
-    st.markdown("""
-    - Confusion matrix
-    - Precision and recall comparison
-    - F1-score and ROC-AUC
-    - Random Forest feature importance
-    - SHAP-based explainability
-    """)
+        st.divider()
 
-    st.warning(
-        "No model metrics are displayed yet because the trained model "
-        "has not been connected. We will populate this page with "
-        "actual evaluation results, not sample values."
-    )
+        left, right = st.columns([1, 1.4])
+
+        with left:
+            st.markdown("### Confusion Matrix")
+
+            cm = metrics["confusion_matrix"]
+            cm_df = pd.DataFrame(
+                cm,
+                index=["Actual Non-defective", "Actual Defective"],
+                columns=["Predicted Non-defective", "Predicted Defective"],
+            )
+
+            fig = px.imshow(
+                cm_df,
+                text_auto=True,
+                color_continuous_scale="Blues",
+                aspect="auto",
+            )
+            fig.update_layout(
+                margin=dict(t=20, b=20, l=10, r=10),
+                coloraxis_showscale=False,
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+        with right:
+            st.markdown("### SHAP Feature Importance")
+
+            if SHAP_PATH.exists():
+                shap_df = pd.read_csv(SHAP_PATH).sort_values(
+                    "mean_absolute_shap", ascending=True
+                )
+
+                fig = px.bar(
+                    shap_df,
+                    x="mean_absolute_shap",
+                    y="feature",
+                    orientation="h",
+                    color="mean_absolute_shap",
+                    color_continuous_scale="Greens",
+                    title="Mean absolute SHAP value by feature",
+                )
+                fig.update_layout(
+                    margin=dict(t=40, b=20, l=10, r=10),
+                    coloraxis_showscale=False,
+                )
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("Run `src/evaluate.py` to generate SHAP importances.")
+
+        st.divider()
+
+        st.markdown("### Validation Setup")
+
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Training Rows", f"{metrics['training_rows']:,}")
+        col2.metric("Validation Rows", f"{metrics['validation_rows']:,}")
+        col3.metric("Threshold", f"{metrics['threshold']}")
+
+        st.caption(
+            "Chronological holdout. The date and commit ID were used only "
+            "for the temporal split, not as model inputs. These are "
+            "historical validation results, not official future-test results."
+        )
 
 
 # --------------------------------------------------
@@ -671,7 +817,8 @@ elif page == "Model Insights":
 
 st.divider()
 
-st.caption(
-    "DefectGuard | Software Defect Prediction System | "
-    "ApacheJIT Dataset"
+st.markdown(
+    '<div class="footer">DefectGuard · Software Defect Prediction System · ApacheJIT Dataset<br>'
+    f'Developed by <strong>{" and ".join(DEVELOPERS)}</strong> ({DEVELOPER_CLASS})</div>',
+    unsafe_allow_html=True
 )
