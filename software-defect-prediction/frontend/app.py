@@ -87,6 +87,20 @@ COLORS = {
     "white": "#FFFFFF",
 }
 
+FEATURE_NAMES = {
+    "la": "Lines added", "ld": "Lines deleted", "nf": "Files changed",
+    "nd": "Directories changed", "ns": "Subsystems changed",
+    "ent": "Change entropy", "ndev": "Developers", "age": "Age",
+    "nuc": "Unique changes", "aexp": "Author experience",
+    "arexp": "Recent experience", "asexp": "Subsystem experience",
+}
+
+DEVELOPERS = ["Arun Meyyappan P L", "Anjana S"]
+DEVELOPER_CLASS = "III CSE"
+
+# Blue = clean, red = defective (also readable with colour-blindness).
+STATUS_COLORS = {"Non-defective": "#2563EB", "Defective": "#DC2626"}
+
 st.set_page_config(
     page_title="Software Defect Prediction System",
     layout="wide",
