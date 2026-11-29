@@ -129,15 +129,58 @@ st.markdown(
         color: var(--ink);
     }
     .stApp { background: var(--paper); color: var(--ink); }
-    .main .block-container {
+    .main .block-container,
+    [data-testid="stMainBlockContainer"] {
         max-width: 1400px;
-        padding: 2.25rem 2.5rem 3.5rem;
+        padding: 2.25rem 2.5rem 3.5rem !important;
     }
-    header[data-testid="stHeader"] { background: transparent; }
-    [data-testid="stToolbar"] { background: transparent; }
-    [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] { display: none !important; }
-    [data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
-    [data-testid="stDecoration"] { display: none; }
+    [data-testid="stAppDeployButton"],
+    [data-testid="stMainMenu"],
+    [data-testid="stSidebarNav"],
+    [data-testid="stHeaderActionElements"],
+    [data-testid="stDecoration"],
+    [data-testid="stStatusWidget"],
+    [data-testid="stSkillsNudge"],
+    footer,
+    .viewerBadge_container__1QSob {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+    }
+    header[data-testid="stHeader"] {
+        display: block !important; position: absolute !important;
+        height: 0 !important; overflow: visible !important; visibility: hidden !important;
+    }
+    [data-testid="stToolbar"] { display: contents !important; visibility: hidden !important; }
+    [data-testid="stExpandSidebarButton"] {
+        display: flex !important; visibility: visible !important;
+        position: fixed !important; z-index: 100001 !important;
+        top: 0.65rem !important; left: 0.65rem !important;
+        width: 2.5rem !important; height: 2.5rem !important;
+        align-items: center !important; justify-content: center !important;
+        color: #F4F5F3 !important; background: var(--ink) !important;
+        border: 1px solid #343734 !important; border-radius: 9px !important;
+    }
+    [data-testid="stSidebarCollapseButton"] {
+        display: flex !important; visibility: visible !important;
+        width: 40px !important; height: 40px !important;
+        color: #F4F5F3 !important; background: #202120 !important;
+        border: 1px solid #343734 !important; border-radius: 9px !important;
+    }
+    [data-testid="stSidebarCollapseButton"] button[data-testid="stBaseButton-headerNoPadding"] {
+        display: flex !important; width: 40px !important; height: 40px !important;
+        min-height: 40px !important; align-items: center !important;
+        justify-content: center !important; padding: 0 !important;
+        color: #F4F5F3 !important; background: transparent !important; border: 0 !important;
+    }
+    [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+    [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] { display: none !important; }
+    [data-testid="stExpandSidebarButton"]::after {
+        content: "☰"; color: #F4F5F3; font: 1.25rem/1 Arial, sans-serif;
+    }
+    [data-testid="stSidebarCollapseButton"] button::after {
+        content: "×"; color: #F4F5F3; font: 1.45rem/1 Arial, sans-serif;
+    }
     section[data-testid="stSidebar"] {
         background: var(--ink);
         border-right: 1px solid #292929;
@@ -273,12 +316,37 @@ st.markdown(
         background: transparent !important; color: var(--ink) !important;
         -webkit-text-fill-color: var(--ink) !important;
     }
+    [data-testid="stFileUploader"] section {
+        background: #FFFFFF !important;
+        border: 1px dashed #B4B9B4 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stFileUploader"] button {
+        background: #FFFFFF !important;
+        color: var(--ink) !important;
+        border: 1px solid #D7DAD6 !important;
+        border-radius: 8px !important;
+    }
+    [data-testid="stCheckbox"] label,
+    [data-testid="stRadio"] label,
+    [data-testid="stToggle"] label { color: var(--ink) !important; }
     input:focus, textarea:focus { border-color: var(--green) !important; box-shadow: 0 0 0 1px var(--green) !important; }
     [data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     [data-testid="stExpander"] { border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; }
     [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--green-deep); border-bottom-color: var(--green); }
-    [data-testid="stAlert"] { border-radius: 10px; }
-    [data-testid="stAlert"][kind="warning"] { border-left-color: var(--coral); }
+    [data-testid="stAlertContainer"] {
+        border: 1px solid #D7E8DA !important;
+        border-radius: 10px !important;
+        background: #EFF6F0 !important;
+        color: var(--ink) !important;
+    }
+    [data-testid="stAlertContentInfo"],
+    [data-testid="stAlertContentSuccess"] { border-left: 3px solid var(--green-deep) !important; }
+    [data-testid="stAlertContentWarning"],
+    [data-testid="stAlertContentError"] {
+        border-left: 3px solid var(--coral) !important;
+        background: #FFF3ED !important;
+    }
     [data-testid="stPlotlyChart"] { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 0.35rem; }
     .prediction-verdict {
         display: flex; align-items: center; gap: 0.85rem;
@@ -313,9 +381,11 @@ st.markdown(
     @keyframes splash-mark-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes splash-dismiss { to { opacity: 0; visibility: hidden; } }
     @media (max-width: 760px) {
-        .main .block-container { padding: 1.4rem 1rem 2.5rem; }
+        .main .block-container,
+        [data-testid="stMainBlockContainer"] { padding: 4.25rem 1rem 2.5rem !important; }
         .hero { padding: 1.45rem; }
-        section[data-testid="stSidebar"] { min-width: 260px !important; max-width: 260px !important; }
+        .hero h1 { font-size: clamp(1.65rem, 7vw, 2rem); }
+        section[data-testid="stSidebar"] { min-width: min(280px, 82vw) !important; max-width: min(280px, 82vw) !important; }
     }
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -1192,7 +1262,7 @@ def render_how_it_works():
     )
     pipeline = [
         ("User input", "Commit change metrics"),
-        ("Streamlit Interface", "Input and result screens"),
+        ("Prediction Interface", "Input and result screens"),
         ("FastAPI", "Sends metrics to the model"),
         ("Gradient Boosting Model", "Estimates defect likelihood"),
         ("Prediction", "Defective or non-defective"),
