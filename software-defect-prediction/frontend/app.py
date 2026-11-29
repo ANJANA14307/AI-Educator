@@ -129,58 +129,15 @@ st.markdown(
         color: var(--ink);
     }
     .stApp { background: var(--paper); color: var(--ink); }
-    .main .block-container,
-    [data-testid="stMainBlockContainer"] {
+    .main .block-container {
         max-width: 1400px;
-        padding: 2.25rem 2.5rem 3.5rem !important;
+        padding: 2.25rem 2.5rem 3.5rem;
     }
-    [data-testid="stAppDeployButton"],
-    [data-testid="stMainMenu"],
-    [data-testid="stSidebarNav"],
-    [data-testid="stHeaderActionElements"],
-    [data-testid="stDecoration"],
-    [data-testid="stStatusWidget"],
-    [data-testid="stSkillsNudge"],
-    footer,
-    .viewerBadge_container__1QSob {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-    }
-    header[data-testid="stHeader"] {
-        display: block !important; position: absolute !important;
-        height: 0 !important; overflow: visible !important; visibility: hidden !important;
-    }
-    [data-testid="stToolbar"] { display: contents !important; visibility: hidden !important; }
-    [data-testid="stExpandSidebarButton"] {
-        display: flex !important; visibility: visible !important;
-        position: fixed !important; z-index: 100001 !important;
-        top: 0.65rem !important; left: 0.65rem !important;
-        width: 2.5rem !important; height: 2.5rem !important;
-        align-items: center !important; justify-content: center !important;
-        color: #F4F5F3 !important; background: var(--ink) !important;
-        border: 1px solid #343734 !important; border-radius: 9px !important;
-    }
-    [data-testid="stSidebarCollapseButton"] {
-        display: flex !important; visibility: visible !important;
-        width: 40px !important; height: 40px !important;
-        color: #F4F5F3 !important; background: #202120 !important;
-        border: 1px solid #343734 !important; border-radius: 9px !important;
-    }
-    [data-testid="stSidebarCollapseButton"] button[data-testid="stBaseButton-headerNoPadding"] {
-        display: flex !important; width: 40px !important; height: 40px !important;
-        min-height: 40px !important; align-items: center !important;
-        justify-content: center !important; padding: 0 !important;
-        color: #F4F5F3 !important; background: transparent !important; border: 0 !important;
-    }
-    [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
-    [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] { display: none !important; }
-    [data-testid="stExpandSidebarButton"]::after {
-        content: "☰"; color: #F4F5F3; font: 1.25rem/1 Arial, sans-serif;
-    }
-    [data-testid="stSidebarCollapseButton"] button::after {
-        content: "×"; color: #F4F5F3; font: 1.45rem/1 Arial, sans-serif;
-    }
+    header[data-testid="stHeader"] { background: transparent; }
+    [data-testid="stToolbar"] { background: transparent; }
+    [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] { display: none !important; }
+    [data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
+    [data-testid="stDecoration"] { display: none; }
     section[data-testid="stSidebar"] {
         background: var(--ink);
         border-right: 1px solid #292929;
@@ -1235,7 +1192,7 @@ def render_how_it_works():
     )
     pipeline = [
         ("User input", "Commit change metrics"),
-        ("Prediction Interface", "Input and result screens"),
+        ("Streamlit Interface", "Input and result screens"),
         ("FastAPI", "Sends metrics to the model"),
         ("Gradient Boosting Model", "Estimates defect likelihood"),
         ("Prediction", "Defective or non-defective"),
