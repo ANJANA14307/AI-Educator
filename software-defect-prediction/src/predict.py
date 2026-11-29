@@ -111,6 +111,40 @@ def predict_one(features, artifact=None):
     }
 
 
+def predict_records(records, artifact=None):
+    if not isinstance(records, list) or not records:
+        raise ValueError("Records must be a non-empty list.")
+    if artifact is None:
+        artifact = load_model()
+
+    frames = []
+    for record in records:
+        frames.append(validate_input(record))
+    X = pd.concat(frames, ignore_index=True)
+
+    probabilities = artifact["pipeline"].predict_proba(X)[:, 1]
+    threshold = float(artifact["threshold"])
+    predictions = (probabilities >= threshold).astype(int)
+
+    results = []
+    for index, (prediction, probability) in enumerate(zip(predictions, probabilities)):
+        results.append({
+            "row": index,
+            "prediction": int(prediction),
+            "label": "Defective" if prediction else "Non-defective",
+            "defective_probability": round(float(probability), 6)
+        })
+
+    return {
+        "count": len(results),
+        "defective_count": int(predictions.sum()),
+        "non_defective_count": int(len(predictions) - predictions.sum()),
+        "threshold": threshold,
+        "model_name": artifact["model_name"],
+        "results": results
+    }
+
+
 def predict_batch(input_path, output_path):
 
     artifact = load_model()

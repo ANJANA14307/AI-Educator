@@ -4,6 +4,9 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import numpy as np
+import pytest
+
+from src.predict import predict_records, validate_input
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,3 +94,20 @@ def test_prediction_is_binary():
     prediction = model.predict(X)[0]
 
     assert prediction in (0, 1)
+
+
+def test_predict_records_returns_consistent_batch_result():
+    result = predict_records([SAMPLE, SAMPLE])
+    assert result["count"] == 2
+    assert result["defective_count"] + result["non_defective_count"] == 2
+    assert len(result["results"]) == 2
+
+
+def test_validate_input_rejects_missing_and_non_numeric_values():
+    with pytest.raises(ValueError, match="Missing features"):
+        validate_input({"la": 1})
+
+    invalid = SAMPLE.copy()
+    invalid["la"] = "not-a-number"
+    with pytest.raises(ValueError, match="numeric"):
+        validate_input(invalid)

@@ -1,9 +1,15 @@
 
 from pathlib import Path
+import json
+import sys
 
 import joblib
 import numpy as np
 import pandas as pd
+import shap
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from predict import predict_one, predict_records
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,28 +35,26 @@ FEATURE_COLUMNS = [
 # ==========================================
 
 def load_model():
-
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             f"Model artifact not found: {MODEL_PATH}"
         )
-
-    artifact = joblib.load(MODEL_PATH)
-
-    if "pipeline" not in artifact:
+    loaded = joblib.load(MODEL_PATH)
+    if "pipeline" not in loaded:
         raise ValueError("Model artifact has no pipeline.")
-
-    if artifact["feature_columns"] != FEATURE_COLUMNS:
+    if loaded.get("feature_columns") != FEATURE_COLUMNS:
         raise ValueError("Model feature schema mismatch.")
+    return loaded
 
-    return artifact
 
+try:
+    artifact = load_model()
+except (FileNotFoundError, ValueError, OSError):
+    artifact = None
 
-artifact = load_model()
-
-model_pipeline = artifact["pipeline"]
-model_name = artifact["model_name"]
-threshold = float(artifact["threshold"])
+model_pipeline = artifact["pipeline"] if artifact else None
+model_name = artifact["model_name"] if artifact else "Unavailable"
+threshold = float(artifact["threshold"]) if artifact else 0.5
 
 
 # ==========================================
@@ -108,6 +112,11 @@ class PredictionRequest(BaseModel):
     asexp: float = Field(allow_inf_nan=False)
 
 
+class BatchPredictionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    records: list[PredictionRequest] = Field(min_length=1)
+
+
 # ==========================================
 # ROOT ENDPOINT
 # ==========================================
@@ -128,11 +137,11 @@ def root():
 
 @app.get("/health")
 def health():
-
     return {
-        "status": "healthy",
+        "status": "healthy" if model_pipeline is not None else "degraded",
         "model_loaded": model_pipeline is not None,
-        "model_name": model_name
+        "model_name": model_name,
+        "model_path": str(MODEL_PATH)
     }
 
 
@@ -142,6 +151,14 @@ def health():
 
 @app.get("/model-info")
 def model_info():
+    if artifact is None:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable.")
+
+    metrics_path = ROOT / "reports" / "evaluation_metrics.json"
+    metrics = {}
+    if metrics_path.exists():
+        with metrics_path.open("r", encoding="utf-8") as file:
+            metrics = json.load(file)
 
     return {
         "model_name": model_name,
@@ -149,7 +166,8 @@ def model_info():
         "features": FEATURE_COLUMNS,
         "target": "buggy",
         "threshold": threshold,
-        "training_rows": artifact["training_rows"]
+        "training_rows": artifact["training_rows"],
+        "metrics": metrics
     }
 
 
@@ -159,61 +177,51 @@ def model_info():
 
 @app.post("/predict")
 def predict(request: PredictionRequest):
+    if model_pipeline is None:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable.")
+    features = {feature: getattr(request, feature) for feature in FEATURE_COLUMNS}
+    return predict_one(features, artifact)
 
-    try:
 
-        # Convert the request to a DataFrame
-        # while preserving the training feature order.
-        input_data = pd.DataFrame(
-            [
-                {
-                    feature: getattr(request, feature)
-                    for feature in FEATURE_COLUMNS
-                }
-            ],
-            columns=FEATURE_COLUMNS
-        )
+@app.post("/predict/batch")
+def predict_batch(request: BatchPredictionRequest):
+    if model_pipeline is None:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable.")
+    records = [
+        {feature: getattr(record, feature) for feature in FEATURE_COLUMNS}
+        for record in request.records
+    ]
+    return predict_records(records, artifact)
 
-        probabilities = model_pipeline.predict_proba(
-            input_data
-        )[0]
 
-        defective_probability = float(
-            probabilities[1]
-        )
+@app.post("/explain")
+def explain(request: PredictionRequest):
+    if model_pipeline is None:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable.")
 
-        non_defective_probability = float(
-            probabilities[0]
-        )
+    input_data = pd.DataFrame(
+        [{feature: getattr(request, feature) for feature in FEATURE_COLUMNS}],
+        columns=FEATURE_COLUMNS
+    )
+    transformed = model_pipeline[:-1].transform(input_data)
+    classifier = model_pipeline.named_steps["classifier"]
+    explainer = shap.TreeExplainer(classifier)
+    shap_values = np.asarray(explainer.shap_values(transformed))
+    if shap_values.ndim == 3:
+        shap_values = shap_values[:, :, 1]
 
-        prediction = int(
-            defective_probability >= threshold
-        )
+    row_values = shap_values[0]
+    contributions = sorted(
+        (
+            {"feature": feature, "shap_value": round(float(value), 6)}
+            for feature, value in zip(FEATURE_COLUMNS, row_values)
+        ),
+        key=lambda item: abs(item["shap_value"]),
+        reverse=True
+    )
 
-        label = (
-            "Defective"
-            if prediction == 1
-            else "Non-defective"
-        )
-
-        return {
-            "prediction": prediction,
-            "label": label,
-            "probability": {
-                "non_defective": round(
-                    non_defective_probability, 6
-                ),
-                "defective": round(
-                    defective_probability, 6
-                )
-            },
-            "threshold": threshold,
-            "model_name": model_name
-        }
-
-    except Exception as error:
-
-        raise HTTPException(
-            status_code=500,
-            detail=f"Prediction failed: {str(error)}"
-        ) from error
+    return {
+        "model_name": model_name,
+        "base_value": float(np.asarray(explainer.expected_value).reshape(-1)[-1]),
+        "contributions": contributions
+    }

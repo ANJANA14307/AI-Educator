@@ -3,6 +3,7 @@
 pandas
 numpy
 scipy
+tabulate
 
 # Data visualization and EDA
 matplotlib

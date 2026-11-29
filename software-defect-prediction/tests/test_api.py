@@ -116,3 +116,28 @@ def test_prediction_rejects_extra_metadata():
     )
 
     assert response.status_code == 422
+
+
+def test_batch_prediction_endpoint():
+    response = client.post(
+        "/predict/batch",
+        json={"records": [SAMPLE, SAMPLE]}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 2
+    assert data["defective_count"] + data["non_defective_count"] == 2
+    assert len(data["results"]) == 2
+
+
+def test_batch_prediction_rejects_empty_records():
+    response = client.post("/predict/batch", json={"records": []})
+    assert response.status_code == 422
+
+
+def test_shap_explanation_endpoint():
+    response = client.post("/explain", json=SAMPLE)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["contributions"]) == 12
+    assert {item["feature"] for item in data["contributions"]} == set(FEATURE_COLUMNS)
