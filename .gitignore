@@ -104,3 +104,11 @@ desktop.ini
 *.key
 *.pem
 secrets.json
+
+
+.venv/
+dataset/
+__pycache__/
+.pytest_cache/
+.env
+.streamlit/secrets.toml
