@@ -1,12 +1,15 @@
 
 from pathlib import Path
 import json
+import os
 import sys
 
 import joblib
 import numpy as np
 import pandas as pd
 import shap
+
+from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from predict import predict_one, predict_records
@@ -21,6 +24,12 @@ from pydantic import BaseModel, ConfigDict, Field
 # ==========================================
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Load environment variables from the project-root .env file.
+load_dotenv(ROOT.parent / ".env")
+
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "8000"))
 
 MODEL_PATH = ROOT / "models" / "final_model.joblib"
 
@@ -225,3 +234,13 @@ def explain(request: PredictionRequest):
         "base_value": float(np.asarray(explainer.expected_value).reshape(-1)[-1]),
         "contributions": contributions
     }
+
+
+# ==========================================
+# RUNNER (uses HOST/PORT from .env)
+# ==========================================
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host=HOST, port=PORT)

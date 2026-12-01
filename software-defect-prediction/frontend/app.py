@@ -1,8 +1,10 @@
 from pathlib import Path
+import os
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from dotenv import load_dotenv
 
 
 # --------------------------------------------------
@@ -12,6 +14,11 @@ import streamlit as st
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PROCESSED_PATH = PROJECT_ROOT / "data" / "processed" / "apachejit_processed.csv"
 RAW_PATH = PROJECT_ROOT / "data" / "raw" / "apachejit_train.csv"
+
+# Load environment variables from the project-root .env file.
+load_dotenv(PROJECT_ROOT.parent / ".env")
+
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
 FEATURE_COLUMNS = [
     "la", "ld", "nf", "nd", "ns", "ent",
